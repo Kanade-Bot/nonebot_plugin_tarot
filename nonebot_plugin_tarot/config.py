@@ -1,7 +1,7 @@
 import json
 from io import BytesIO
 from pathlib import Path
-from typing import Any, Dict, List, Set, Union
+from typing import Any
 
 import httpx
 import nonebot
@@ -12,18 +12,19 @@ from pydantic import BaseModel
 
 
 class PluginConfig(BaseModel):
-    '''
-        Path of tarot images resource
-    '''
+    """
+    Path of tarot images resource
+    """
+
     tarot_path: Path = Path(__file__).parent / "resource"
     chain_reply: bool = True
     tarot_auto_update: bool = False
-    nickname: Set[str] = {"Bot"}
+    nickname: set[str] = {"Bot"}
 
-    '''
+    """
         DO NOT CHANGE THIS VALUE IN ANY .ENV FILES
-    '''
-    tarot_official_themes: List[str] = ["BilibiliTarot", "TouhouTarot"]
+    """
+    tarot_official_themes: list[str] = ["BilibiliTarot", "TouhouTarot"]
 
 
 driver = nonebot.get_driver()
@@ -35,7 +36,6 @@ class DownloadError(Exception):
 
 
 class ResourceError(Exception):
-
     def __init__(self, msg: str):
         self.msg = msg
 
@@ -49,7 +49,7 @@ class EventNotSupport(Exception):
     pass
 
 
-async def download_url(name: str, is_json: bool = False) -> Union[Dict[str, Any], bytes, None]:
+async def download_url(name: str, is_json: bool = False) -> dict[str, Any] | bytes | None:
     url = (
         "https://raw.githubusercontent.com/MinatoAquaCrews/"
         "nonebot_plugin_tarot/master/nonebot_plugin_tarot/" + name
@@ -65,8 +65,7 @@ async def download_url(name: str, is_json: bool = False) -> Union[Dict[str, Any]
                 return response.json() if is_json else response.content
 
             except (httpx.HTTPError, ValueError):
-                logger.warning(
-                    f"Error occurred when downloading {url}, {i+1}/3")
+                logger.warning(f"Error occurred when downloading {url}, {i + 1}/3")
 
     logger.warning("Abort downloading")
     return None
@@ -74,9 +73,9 @@ async def download_url(name: str, is_json: bool = False) -> Union[Dict[str, Any]
 
 @driver.on_startup
 async def tarot_version_check() -> None:
-    '''
-        Get the latest version of tarot.json from repo
-    '''
+    """
+    Get the latest version of tarot.json from repo
+    """
     if not tarot_config.tarot_path.exists():
         tarot_config.tarot_path.mkdir(parents=True, exist_ok=True)
 
@@ -98,12 +97,15 @@ async def tarot_version_check() -> None:
             logger.warning("Tarot text resource missing! Please check!")
             raise ResourceError("Missing necessary resource: tarot.json!")
     else:
-        if (not isinstance(response, dict)
-                or not isinstance(response.get("version"), (int, float))
-                or not all(isinstance(response.get(key), dict) and response[key]
-                           for key in ("cards", "formations"))):
-            logger.warning(
-                "Tarot text resource downloaded incompletely! Please check!")
+        if (
+            not isinstance(response, dict)
+            or not isinstance(response.get("version"), (int, float))
+            or not all(
+                isinstance(response.get(key), dict) and response[key]
+                for key in ("cards", "formations")
+            )
+        ):
+            logger.warning("Tarot text resource downloaded incompletely! Please check!")
             if tarot_json_path.exists():
                 return
             raise DownloadError
@@ -113,26 +115,23 @@ async def tarot_version_check() -> None:
         if version > cur_version:
             with tarot_json_path.open("w", encoding="utf-8") as f:
                 json.dump(response, f, ensure_ascii=False, indent=4)
-                logger.info(
-                    f"Updated tarot.json, version: {cur_version} -> {version}")
+                logger.info(f"Updated tarot.json, version: {cur_version} -> {version}")
 
 
 @cached(ttl=180, skip_cache_func=lambda result: result is None)
-async def get_tarot(_theme: str, _type: str, _name: str) -> Union[bytes, None]:
-    '''
-        Downloads tarot image and stores cache temporarily
-        if downloading failed, return None
-    '''
-    logger.info(
-        f"Downloading tarot image {_theme}/{_type}/{_name} from repo")
+async def get_tarot(_theme: str, _type: str, _name: str) -> bytes | None:
+    """
+    Downloads tarot image and stores cache temporarily
+    if downloading failed, return None
+    """
+    logger.info(f"Downloading tarot image {_theme}/{_type}/{_name} from repo")
 
     suffix = ".jpg" if _theme == "TouhouTarot" else ".png"
     resource = f"resource/{_theme}/{_type}/{_name}{suffix}"
     data = await download_url(resource)
 
     if not isinstance(data, bytes):
-        logger.warning(
-            f"Downloading tarot image {_theme}/{_type}/{_name} failed!")
+        logger.warning(f"Downloading tarot image {_theme}/{_type}/{_name} failed!")
         return None
 
     # Avoid caching HTML error pages returned with a successful HTTP status.

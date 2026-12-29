@@ -3,11 +3,10 @@ import json
 import random
 from io import BytesIO
 from pathlib import Path
-from typing import Dict, List, Tuple, TypedDict, Union
+from typing import TypedDict
 
 from nonebot.adapters.onebot.v11 import Bot, Message, MessageSegment
-from nonebot.adapters.onebot.v11.event import (GroupMessageEvent, MessageEvent,
-                                               PrivateMessageEvent)
+from nonebot.adapters.onebot.v11.event import GroupMessageEvent, MessageEvent, PrivateMessageEvent
 from nonebot.matcher import Matcher
 from PIL import Image
 
@@ -17,21 +16,20 @@ from .config import EventNotSupport, ResourceError, get_tarot, tarot_config
 class Card(TypedDict):
     name_cn: str
     type: str
-    meaning: Dict[str, str]
+    meaning: dict[str, str]
     pic: str
 
 
-ForwardNode = Dict[str, Union[str, Dict[str, Union[str, Message]]]]
+ForwardNode = dict[str, str | dict[str, str | Message]]
 
 
-def chain_reply(bot: Bot, chain: List[ForwardNode],
-                msg: Message) -> List[ForwardNode]:
+def chain_reply(bot: Bot, chain: list[ForwardNode], msg: Message) -> list[ForwardNode]:
     data: ForwardNode = {
         "type": "node",
         "data": {
             "name": next(iter(tarot_config.nickname), "Bot"),
             "uin": bot.self_id,
-            "content": msg
+            "content": msg,
         },
     }
     chain.append(data)
@@ -39,11 +37,10 @@ def chain_reply(bot: Bot, chain: List[ForwardNode],
 
 
 def pick_theme() -> str:
-    '''
-        Random choose a theme from the union of local & official themes
-    '''
-    sub_themes_dir: List[str] = [
-        f.name for f in tarot_config.tarot_path.iterdir() if f.is_dir()]
+    """
+    Random choose a theme from the union of local & official themes
+    """
+    sub_themes_dir: list[str] = [f.name for f in tarot_config.tarot_path.iterdir() if f.is_dir()]
 
     if len(sub_themes_dir) > 0:
         return random.choice(list(set(sub_themes_dir).union(tarot_config.tarot_official_themes)))
@@ -51,13 +48,12 @@ def pick_theme() -> str:
     return random.choice(tarot_config.tarot_official_themes)
 
 
-def pick_sub_types(theme: str) -> List[str]:
-    '''
-        Random choose a sub type of the "theme".
-        If it is in official themes, all the sub types are available.
-    '''
-    all_sub_types: List[str] = ["MajorArcana",
-                                "Cups", "Pentacles", "Sowrds", "Wands"]
+def pick_sub_types(theme: str) -> list[str]:
+    """
+    Random choose a sub type of the "theme".
+    If it is in official themes, all the sub types are available.
+    """
+    all_sub_types: list[str] = ["MajorArcana", "Cups", "Pentacles", "Sowrds", "Wands"]
 
     if theme == "BilibiliTarot":
         return all_sub_types
@@ -65,8 +61,11 @@ def pick_sub_types(theme: str) -> List[str]:
     if theme == "TouhouTarot":
         return ["MajorArcana"]
 
-    sub_types: List[str] = [f.name for f in (
-        tarot_config.tarot_path / theme).iterdir() if f.is_dir() and f.name in all_sub_types]
+    sub_types: list[str] = [
+        f.name
+        for f in (tarot_config.tarot_path / theme).iterdir()
+        if f.is_dir() and f.name in all_sub_types
+    ]
 
     return sub_types
 
@@ -77,17 +76,17 @@ class Tarot:
         self.is_chain_reply: bool = tarot_config.chain_reply
 
     async def divine(self, bot: Bot, matcher: Matcher, event: MessageEvent) -> None:
-        '''
-            General tarot devination.
-            1. Choose a theme
-            2. Open tarot.json and Random choose a formation
-            3. Get the devined cards list and their text
-            4. Generate message (or chain reply if enabled)
-        '''
+        """
+        General tarot devination.
+        1. Choose a theme
+        2. Open tarot.json and Random choose a formation
+        3. Get the devined cards list and their text
+        4. Generate message (or chain reply if enabled)
+        """
         # 1. Pick a theme randomly
         theme: str = pick_theme()
 
-        with open(self.tarot_json, 'r', encoding='utf-8') as f:
+        with open(self.tarot_json, "r", encoding="utf-8") as f:
             content = json.load(f)
             all_cards = content.get("cards")
             all_formations = content.get("formations")
@@ -103,8 +102,7 @@ class Tarot:
 
         # 3. Get the text of representations
         is_cut: bool = formation.get("is_cut")
-        representations: List[Union[str, List[str]]] = random.choice(
-            formation.get("representations"))
+        representations: list[str | list[str]] = random.choice(formation.get("representations"))
 
         # 4. Genrate message
         chain = []
@@ -113,8 +111,7 @@ class Tarot:
             if is_cut and i == cards_num - 1:
                 msg_header = MessageSegment.text(f"切牌「{representations[i]}」\n")
             else:
-                msg_header = MessageSegment.text(
-                    f"第{i+1}张牌「{representations[i]}」\n")
+                msg_header = MessageSegment.text(f"第{i + 1}张牌「{representations[i]}」\n")
 
             flag, msg_body = await self._get_text_and_image(theme, cards_info_list[i])
             if not flag:
@@ -141,15 +138,15 @@ class Tarot:
         if isinstance(event, GroupMessageEvent) and self.is_chain_reply:
             await bot.send_group_forward_msg(group_id=event.group_id, messages=chain)
 
-    async def onetime_divine(self) -> Union[Message, MessageSegment]:
-        '''
-            One-time divination.
-        '''
+    async def onetime_divine(self) -> Message | MessageSegment:
+        """
+        One-time divination.
+        """
         # 1. Pick a theme randomly
         theme: str = pick_theme()
 
         # 2. Get one card ONLY
-        with open(self.tarot_json, 'r', encoding='utf-8') as f:
+        with open(self.tarot_json, "r", encoding="utf-8") as f:
             content = json.load(f)
             all_cards = content.get("cards")
             card_info_list = self._random_cards(all_cards, theme)
@@ -160,36 +157,32 @@ class Tarot:
         return "回应是" + body if flag else body
 
     def switch_chain_reply(self, new_state: bool) -> None:
-        '''
-            开启/关闭全局群聊转发模式
-        '''
+        """
+        开启/关闭全局群聊转发模式
+        """
         self.is_chain_reply = new_state
 
-    def _random_cards(self, all_cards: Dict[str, Card],
-                      theme: str, num: int = 1) -> List[Card]:
-        '''
-            Iterate the sub directory, get the subset of cards
-        '''
-        sub_types: List[str] = pick_sub_types(theme)
+    def _random_cards(self, all_cards: dict[str, Card], theme: str, num: int = 1) -> list[Card]:
+        """
+        Iterate the sub directory, get the subset of cards
+        """
+        sub_types: list[str] = pick_sub_types(theme)
 
         if len(sub_types) < 1:
             raise ResourceError(f"本地塔罗牌主题 {theme} 为空！请检查资源！")
 
-        subset = {
-            k: v for k, v in all_cards.items() if v.get("type") in sub_types
-        }
+        subset = {k: v for k, v in all_cards.items() if v.get("type") in sub_types}
 
         # 2. Random sample the cards according to the num
-        cards_index: List[str] = random.sample(list(subset), num)
+        cards_index: list[str] = random.sample(list(subset), num)
         return [v for k, v in subset.items() if k in cards_index]
 
-    async def _get_text_and_image(self,
-                                  theme: str,
-                                  card_info: Card
-                                  ) -> Tuple[bool, Union[Message, MessageSegment]]:
-        '''
-            Get a tarot image & text arrcording to the "card_info"
-        '''
+    async def _get_text_and_image(
+        self, theme: str, card_info: Card
+    ) -> tuple[bool, Message | MessageSegment]:
+        """
+        Get a tarot image & text arrcording to the "card_info"
+        """
         _type = card_info["type"]
         _name = card_info["pic"]
         img_name: str = ""
@@ -205,11 +198,12 @@ class Tarot:
                 if data is None:
                     return False, MessageSegment.text("图片下载出错，请重试或将资源部署本地……")
 
-                source: Union[BytesIO, Path] = BytesIO(data)
+                source: BytesIO | Path = BytesIO(data)
             else:
                 # In user's theme, then raise ResourceError
                 raise ResourceError(
-                    f"Tarot image {theme}/{_type}/{_name} doesn't exist! Make sure the type {_type} is complete.")
+                    f"Tarot image {theme}/{_type}/{_name} doesn't exist! Make sure the type {_type} is complete."
+                )
         else:
             source = img_dir / img_name
 
@@ -224,8 +218,7 @@ class Tarot:
             else:
                 meaning = card_info["meaning"]["down"]
                 msg = MessageSegment.text(f"「{name_cn}逆位」「{meaning}」\n")
-                img.transpose(Image.Transpose.ROTATE_180).save(
-                    buf, format="PNG")
+                img.transpose(Image.Transpose.ROTATE_180).save(buf, format="PNG")
 
         return True, msg + MessageSegment.image(buf)
 

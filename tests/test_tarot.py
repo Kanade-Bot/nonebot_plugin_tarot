@@ -2,7 +2,7 @@ import json
 from base64 import b64decode
 from io import BytesIO
 from types import SimpleNamespace
-from typing import Any, Dict
+from typing import Any
 from unittest.mock import AsyncMock
 from urllib.parse import unquote
 
@@ -17,8 +17,13 @@ from PIL import Image
 @pytest.fixture(scope="session")
 def plugin(tmp_path_factory):
     path = tmp_path_factory.mktemp("tarot") / "cards"
-    nonebot.init(driver="~none", tarot_path=str(path), nickname=set(),
-                 chain_reply=True, tarot_auto_update=False)
+    nonebot.init(
+        driver="~none",
+        tarot_path=str(path),
+        nickname=set(),
+        chain_reply=True,
+        tarot_auto_update=False,
+    )
     return nonebot.require("nonebot_plugin_tarot")
 
 
@@ -42,9 +47,7 @@ async def test_auto_update(plugin, tmp_path, monkeypatch):
     path.write_text(original, encoding="utf-8")
     data = json.loads(original)
     newer = dict(data, version=data["version"] + 1)
-    download = AsyncMock(side_effect=[
-        None, {"version": newer["version"]}, newer, data
-    ])
+    download = AsyncMock(side_effect=[None, {"version": newer["version"]}, newer, data])
     monkeypatch.setattr(config, "download_url", download)
 
     for expected in (data, data, newer, newer):
@@ -59,8 +62,7 @@ async def test_single_card(plugin, tmp_path, monkeypatch, reverse):
     monkeypatch.setattr(source.tarot_config, "tarot_path", tmp_path)
     monkeypatch.setattr(source, "pick_theme", lambda: "BilibiliTarot")
     monkeypatch.setattr(source.random, "sample", lambda cards, n: cards[:n])
-    monkeypatch.setattr(source.random, "random",
-                        lambda: 0.8 if reverse else 0.2)
+    monkeypatch.setattr(source.random, "random", lambda: 0.8 if reverse else 0.2)
     card_dir = tmp_path / "BilibiliTarot" / "MajorArcana"
     card_dir.mkdir(parents=True)
     image = Image.new("RGB", (1, 2), "white")
@@ -77,10 +79,13 @@ async def test_single_card(plugin, tmp_path, monkeypatch, reverse):
         assert sent.getpixel((0, int(reverse))) == (255, 0, 0)
 
 
-@pytest.mark.parametrize("theme, suffix", [
-    ("BilibiliTarot", ".png"),
-    ("TouhouTarot", ".jpg"),
-])
+@pytest.mark.parametrize(
+    "theme, suffix",
+    [
+        ("BilibiliTarot", ".png"),
+        ("TouhouTarot", ".jpg"),
+    ],
+)
 async def test_download_and_cache(plugin, monkeypatch, theme, suffix):
     config = plugin.config
     calls = []
@@ -96,8 +101,9 @@ async def test_download_and_cache(plugin, monkeypatch, theme, suffix):
         return httpx.Response(200, content=image.getvalue())
 
     client = httpx.AsyncClient
-    monkeypatch.setattr(config.httpx, "AsyncClient",
-                        lambda: client(transport=httpx.MockTransport(handle)))
+    monkeypatch.setattr(
+        config.httpx, "AsyncClient", lambda: client(transport=httpx.MockTransport(handle))
+    )
     args = (theme, "MajorArcana", "0-愚者")
     assert await config.get_tarot(*args) is None
     assert await config.get_tarot(*args) is None
@@ -112,19 +118,27 @@ async def test_divine(plugin, monkeypatch, group):
     source = plugin.data_source
     monkeypatch.setattr(source, "pick_theme", lambda: "BilibiliTarot")
     monkeypatch.setattr(source.random, "choice", lambda options: options[0])
-    monkeypatch.setattr(source.tarot_manager, "_get_text_and_image",
-                        AsyncMock(return_value=(True, source.Message("正位"))))
-    matcher = SimpleNamespace(send=AsyncMock(),
-                              finish=AsyncMock(side_effect=FinishedException))
+    monkeypatch.setattr(
+        source.tarot_manager,
+        "_get_text_and_image",
+        AsyncMock(return_value=(True, source.Message("正位"))),
+    )
+    matcher = SimpleNamespace(send=AsyncMock(), finish=AsyncMock(side_effect=FinishedException))
     bot = SimpleNamespace(self_id="123", send_group_forward_msg=AsyncMock())
-    fields: Dict[str, Any] = dict(
-        time=1, self_id=123, post_type="message", user_id=456,
-        message_id=1, message="占卜", raw_message="占卜", font=0,
-        sender={"user_id": 456})
+    fields: dict[str, Any] = {
+        "time": 1,
+        "self_id": 123,
+        "post_type": "message",
+        "user_id": 456,
+        "message_id": 1,
+        "message": "占卜",
+        "raw_message": "占卜",
+        "font": 0,
+        "sender": {"user_id": 456},
+    }
 
     if group:
-        event = GroupMessageEvent(message_type="group", sub_type="normal",
-                                  group_id=789, **fields)
+        event = GroupMessageEvent(message_type="group", sub_type="normal", group_id=789, **fields)
         await source.tarot_manager.divine(bot, matcher, event)
         bot.send_group_forward_msg.assert_awaited_once()
         kwargs = bot.send_group_forward_msg.await_args.kwargs
@@ -132,8 +146,7 @@ async def test_divine(plugin, monkeypatch, group):
         assert len(kwargs["messages"]) == 3
         assert kwargs["messages"][0]["data"]["name"] == "Bot"
     else:
-        event = PrivateMessageEvent(message_type="private", sub_type="friend",
-                                    **fields)
+        event = PrivateMessageEvent(message_type="private", sub_type="friend", **fields)
         with pytest.raises(FinishedException):
             await source.tarot_manager.divine(bot, matcher, event)
         matcher.finish.assert_awaited_once()

@@ -394,7 +394,7 @@ wheels = [
 
 [[package]]
 name = "nonebot-plugin-tarot"
-version = "0.4.0.post4"
+version = "0.5.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiocache" },

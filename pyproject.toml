@@ -1,19 +1,19 @@
 [project]
 name = "nonebot_plugin_tarot"
-version = "0.4.0.post4"
+version = "0.5.0"
 description = "Tarot divination!"
-authors = [{ name = "KafCoppelia", email = "k740677208@gmail.com" }]
+readme = "README.md"
+requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-readme = "README.md"
-keywords = ["nonebot2", "nonebot-plugin", "Tarot", "MinatoAquaCrews"]
-requires-python = ">=3.11"
+authors = [{ name = "KafCoppelia", email = "k740677208@gmail.com" }]
+keywords = ["MinatoAquaCrews", "Tarot", "nonebot-plugin", "nonebot2"]
 dependencies = [
-    "nonebot2>=2.6.0",
-    "nonebot-adapter-onebot>=2.4.6",
-    "pillow>=13.0.0",
-    "aiocache>=0.12.3",
-    "httpx>=0.29.0",
+  "aiocache>=0.12.3",
+  "httpx>=0.29.0",
+  "nonebot-adapter-onebot>=2.4.6",
+  "nonebot2>=2.6.0",
+  "pillow>=13.0.0",
 ]
 
 [project.urls]
@@ -21,20 +21,20 @@ Repository = "https://github.com/MinatoAquaCrews/nonebot_plugin_tarot"
 
 [dependency-groups]
 dev = [
-    "autopep8>=2.3.1",
-    "pytest>=8.3.5",
-    "pytest-asyncio>=0.24.0",
+  "autopep8>=2.3.1",
+  "pytest>=8.3.5",
+  "pytest-asyncio>=0.24.0",
 ]
 
 [build-system]
 requires = ["uv_build>=0.14.0"]
 build-backend = "uv_build"
 
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
 [tool.uv.build-backend]
 module-root = ""
 source-exclude = ["nonebot_plugin_tarot/resource"]
 wheel-exclude = ["nonebot_plugin_tarot/resource"]
-
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
