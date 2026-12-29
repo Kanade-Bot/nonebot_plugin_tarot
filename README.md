@@ -13,7 +13,7 @@ _🔮 塔罗牌 🔮_
   </a>
 
   <a href="https://github.com/nonebot/nonebot2">
-    <img src="https://img.shields.io/badge/nonebot2-2.2.1+-green">
+    <img src="https://img.shields.io/badge/nonebot2-2.6.0+-green">
   </a>
 
   <a href="https://github.com/MinatoAquaCrews/nonebot_plugin_tarot/releases/tag/v0.4.0.post4">
@@ -42,14 +42,7 @@ _“许多傻瓜对千奇百怪的迷信说法深信不疑：象牙、护身符�
 
 🧰 [v0.4.0.post4](https://github.com/MinatoAquaCrews/nonebot_plugin_tarot/releases/tag/v0.4.0.post4)
 
-支持 Python 3.8 及以上版本，安装时会自动选择兼容的依赖。
-
-| Python      | NoneBot 最低版本 | Pillow 最低版本 |
-| ----------- | ---------------- | --------------- |
-| 3.8         | 2.2.1            | 10.4.0          |
-| 3.9         | 2.4.4            | 11.3.0          |
-| 3.10        | 2.5.0            | 12.3.0          |
-| 3.11 及以上 | 2.6.0            | 13.0.0          |
+最低版本要求为 Python 3.11、NoneBot 2.6.0 和 Pillow 13.0.0。
 
 👉 [如何添加新的塔罗牌主题资源？](./How-to-add-new-tarot-theme.md)欢迎贡献！🙏
 
